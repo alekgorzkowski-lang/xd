@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Turniej Szkolny</title>
+
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    color: white;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    border-radius: 15px;
+    padding: 20px;
+}
+
+h1, h2 {
+    text-align: center;
+}
+
+button {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    background: #00c6ff;
+    color: white;
+    cursor: pointer;
+    margin: 2px;
+}
+
+button:hover {
+    background: #0072ff;
+}
+
+input {
+    padding: 8px;
+    border-radius: 8px;
+    border: none;
+    width: 250px;
+}
+
+table {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+    background: rgba(255,255,255,0.05);
+}
+
+td, th {
+    padding: 10px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+}
+
+.gold { color: gold; }
+.silver { color: silver; }
+.bronze { color: #cd7f32; }
+
+.rules {
+    margin-top: 30px;
+    background: rgba(255,255,255,0.08);
+    padding: 15px;
+    border-radius: 10px;
+}
+
+.rules li {
+    margin: 8px 0;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🏆 Turniej Szkolny</h1>
+
+<div style="text-align:center;">
+    <input id="name" placeholder="Imię i nazwisko">
+    <button onclick="addPlayer()">Dodaj gracza</button>
+    <button onclick="resetTournament()">Reset turnieju</button>
+</div>
+
+<h2>Tabela wyników</h2>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Gracz</th>
+<th>Punkty</th>
+<th>Akcje</th>
+</tr>
+</thead>
+
+<tbody id="table"></tbody>
+</table>
+
+<h2>📅 Lista meczów</h2>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Mecz</th>
+<th>Status</th>
+</tr>
+</thead>
+
+<tbody id="matches"></tbody>
+</table>
+
+<div class="rules">
+<h2>📜 Zasady turnieju</h2>
+
+<ol>
+<li>Każdy gracz gra z każdym jednym meczem.</li>
+<li>Za wygraną przyznawane są 3 punkty.</li>
+<li>Za remis przyznawany jest 1 punkt.</li>
+<li>Za przegraną przyznawane jest 0 punktów.</li>
+<li>Tabela aktualizuje się automatycznie.</li>
+<li>Wszystkie dane zapisują się automatycznie w pamięci przeglądarki.</li>
+<li>Po odświeżeniu strony gracze i punkty zostają zapisane.</li>
+</ol>
+</div>
+
+</div>
+
+<script>
+let players = JSON.parse(localStorage.getItem("players")) || [
+    {name:"Donald Tusk", points:6},
+    {name:"Leonardo Messi", points:7},
+    {name:"Karol Nawrocki", points:10},
+    {name:"Robert Szczęsny", points:4}
+];
+
+let matches = JSON.parse(localStorage.getItem("matches")) || [];
+
+function save() {
+    localStorage.setItem("players", JSON.stringify(players));
+    localStorage.setItem("matches", JSON.stringify(matches));
+}
+
+function addPlayer() {
+    let name = document.getElementById("name").value.trim();
+
+    if(!name) return;
+
+    players.push({
+        name: name,
+        points: 0
+    });
+
+    document.getElementById("name").value = "";
+
+    generateMatches();
+
+    save();
+    render();
+}
+
+function addPoint(i) {
+    players[i].points++;
+    save();
+    render();
+}
+
+function removePlayer(i) {
+    players.splice(i,1);
+
+    generateMatches();
+
+    save();
+    render();
+}
+
+function generateMatches() {
+    matches = [];
+
+    for(let i=0; i<players.length; i++) {
+        for(let j=i+1; j<players.length; j++) {
+            matches.push({
+                team1: players[i].name,
+                team2: players[j].name,
+                played: false
+            });
+        }
+    }
+
+    save();
+}
+
+function finishMatch(i) {
+    matches[i].played = true;
+    save();
+    render();
+}
+
+function render() {
+
+    players.sort((a,b)=>b.points-a.points);
+
+    let table = document.getElementById("table");
+    table.innerHTML = "";
+
+    players.forEach((p,i)=>{
+
+        let color = "";
+
+        if(i===0) color="gold";
+        else if(i===1) color="silver";
+        else if(i===2) color="bronze";
+
+        table.innerHTML += `
+        <tr class="${color}">
+            <td>${i+1}</td>
+            <td>${p.name}</td>
+            <td>${p.points}</td>
+            <td>
+                <button onclick="addPoint(${i})">+1 pkt</button>
+                <button onclick="removePlayer(${i})">Usuń</button>
+            </td>
+        </tr>
+        `;
+    });
+
+    let matchesTable = document.getElementById("matches");
+    matchesTable.innerHTML = "";
+
+    matches.forEach((m,i)=>{
+
+        matchesTable.innerHTML += `
+        <tr>
+            <td>${i+1}</td>
+            <td>${m.team1} ⚔️ ${m.team2}</td>
+            <td>
+                ${
+                    m.played
+                    ? "✅ Rozegrany"
+                    : `<button onclick="finishMatch(${i})">Zakończ mecz</button>`
+                }
+            </td>
+        </tr>
+        `;
+    });
+}
+
+if(matches.length === 0){
+    generateMatches();
+}
+
+render();
+</script>
+
+</body>
+</html>
